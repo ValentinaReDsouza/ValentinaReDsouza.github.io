@@ -42,6 +42,7 @@ td.mono{font:.78rem ui-monospace,Menlo,monospace;word-break:break-all}
 .note{color:var(--mu);font-size:.88rem}
 svg{max-width:100%;height:auto;background:var(--dark);border-radius:12px;border:1px solid #ffffff14}
 .sc{overflow-x:auto}
+footer{text-align:center;padding:18px 16px 28px;font-size:.85rem;color:var(--mu);opacity:.55}
 /* real-curve figure */
 #gl{touch-action:none;display:block;width:100%;max-width:650px}
 .gl__ruling{stroke:#ffffff12;stroke-width:1}.gl__ruling.is-axis{stroke:#ffffff44;stroke-width:1.3}
@@ -270,20 +271,20 @@ svg{max-width:100%;height:auto;background:var(--dark);border-radius:12px;border:
 <li>V. Buterin, M. Doiron, <i>EIP-55: Mixed-case checksum address encoding</i>, 2016.</li>
 </ol></section>
 </main>
-<footer>Valentina R. D'Souza - 2346409 — Statistics</footer><footer>Valentina R. D'Souza - 2346409 — Statistics</footer>
+<footer>Valentina R. D'Souza - 2346409 — Statistics</footer>
 <script>
 'use strict';
 
 /* ==========================================================================
    NOTA SULLE CONVENZIONI
    --------------------------------------------------------------------------
-   - Tutta la matematica dei campi finiti, della curva e di Keccak usa BigInt
+- Tutta la matematica dei campi finiti, della curva e di Keccak usa BigInt
      (suffisso "n": 17n, 0n, 6n ...). BigInt ha precisione arbitraria, quindi
      un numero a 256 bit non perde mai cifre (un Number si fermerebbe a 2^53).
-   - BigInt e Number NON si possono mescolare in una stessa operazione:
+- BigInt e Number NON si possono mescolare in una stessa operazione:
      converto esplicitamente con BigInt(...) e Number(...). Number resta solo
      dove serve davvero: indici di array, coordinate in pixel, statistiche.
-   - Il punto all'infinito O è rappresentato da null; un punto affine è
+- Il punto all'infinito O è rappresentato da null; un punto affine è
      l'array [x, y] di due BigInt.
    ========================================================================== */
 
@@ -299,9 +300,9 @@ svg{max-width:100%;height:auto;background:var(--dark);border-radius:12px;border:
 const $ = (id) => document.getElementById(id);
 
 /**
- * Legge il JSON di una figura dal tag
- *   <script type="application/json" data-fig-data data-fig="NOME">
- * I dati stanno nell'HTML come testo: il codice li interpreta, non li duplica.
+- Legge il JSON di una figura dal tag
+-   <script type="application/json" data-fig-data data-fig="NOME">
+- I dati stanno nell'HTML come testo: il codice li interpreta, non li duplica.
  */
 function readFigureData(name) {
   const tag = document.querySelector(
@@ -369,8 +370,8 @@ function popCount(value) {
 /* ---------- A2. Aritmetica nel campo finito F_p ---------- */
 
 /**
- * Resto "matematico" (sempre >= 0). L'operatore % di JavaScript può dare
- * un risultato negativo se a < 0, mentre in F_p vogliamo un valore in [0, m).
+- Resto "matematico" (sempre >= 0). L'operatore % di JavaScript può dare
+- un risultato negativo se a < 0, mentre in F_p vogliamo un valore in [0, m).
  */
 function mod(a, m) {
   const remainder = a % m;
@@ -378,12 +379,12 @@ function mod(a, m) {
 }
 
 /**
- * Inverso moltiplicativo: trova s tale che a·s ≡ 1 (mod m).
- * Algoritmo di Euclide esteso: mentre calcola il MCD(a, m) tiene traccia dei
- * coefficienti di Bézout. Invariante di ogni passo: oldS·a ≡ oldR (mod m).
- * Quando il resto arriva a MCD = 1, oldS è l'inverso cercato.
- * Funziona anche con numeri a 256 bit (il vecchio ciclo "prova ogni i"
- * avrebbe richiesto ~2^256 tentativi).
+- Inverso moltiplicativo: trova s tale che a·s ≡ 1 (mod m).
+- Algoritmo di Euclide esteso: mentre calcola il MCD(a, m) tiene traccia dei
+- coefficienti di Bézout. Invariante di ogni passo: oldS·a ≡ oldR (mod m).
+- Quando il resto arriva a MCD = 1, oldS è l'inverso cercato.
+- Funziona anche con numeri a 256 bit (il vecchio ciclo "prova ogni i"
+- avrebbe richiesto ~2^256 tentativi).
  */
 function modInverse(a, m) {
   let oldR = mod(a, m), r = m;     // resti
@@ -408,10 +409,10 @@ function isOnCurve(curve, P) {
 }
 
 /**
- * Pendenza λ della retta usata nella somma di punti.
- *  - A ≠ B (corda):       λ = (y₂ − y₁) / (x₂ − x₁)
- *  - A = B (tangente):    λ = (3x₁² + a) / (2y₁)
- * La divisione in F_p è la moltiplicazione per l'inverso modulare.
+- Pendenza λ della retta usata nella somma di punti.
+-  - A ≠ B (corda):       λ = (y₂ − y₁) / (x₂ − x₁)
+-  - A = B (tangente):    λ = (3x₁² + a) / (2y₁)
+- La divisione in F_p è la moltiplicazione per l'inverso modulare.
  */
 function slope(curve, A, B) {
   const p = curve.p;
@@ -424,11 +425,11 @@ function slope(curve, A, B) {
 }
 
 /**
- * Somma di due punti (regola della corda e della tangente):
- *   x₃ = λ² − x₁ − x₂
- *   y₃ = λ·(x₁ − x₃) − y₁
- * Casi speciali: O è l'elemento neutro; se P e Q sono speculari rispetto
- * all'asse x (stessa x, y opposte) la retta è verticale e P + Q = O.
+- Somma di due punti (regola della corda e della tangente):
+-   x₃ = λ² − x₁ − x₂
+-   y₃ = λ·(x₁ − x₃) − y₁
+- Casi speciali: O è l'elemento neutro; se P e Q sono speculari rispetto
+- all'asse x (stessa x, y opposte) la retta è verticale e P + Q = O.
  */
 function pointAdd(curve, A, B) {
   if (!A) return B;
@@ -444,13 +445,13 @@ function pointAdd(curve, A, B) {
 }
 
 /**
- * Moltiplicazione scalare kG con double-and-add (da sinistra a destra).
- * Si legge k in binario dal bit più significativo; il primo bit (sempre 1)
- * inizializza R = G. Per ogni bit successivo:
- *   1. si RADDOPPIA:      R ← 2R            (sposta tutto di un posto a sinistra)
- *   2. se il bit è 1:     R ← R + G         (aggiunge 1 al numero parziale)
- * Esempio: k = 6 = 110₂  →  G → 2G → 3G → 6G  (3 operazioni invece di 5).
- * Costo: circa 1,5·log₂(k) somme, contro le k − 1 del metodo ingenuo.
+- Moltiplicazione scalare kG con double-and-add (da sinistra a destra).
+- Si legge k in binario dal bit più significativo; il primo bit (sempre 1)
+- inizializza R = G. Per ogni bit successivo:
+-   1. si RADDOPPIA:      R ← 2R            (sposta tutto di un posto a sinistra)
+-   2. se il bit è 1:     R ← R + G         (aggiunge 1 al numero parziale)
+- Esempio: k = 6 = 110₂  →  G → 2G → 3G → 6G  (3 operazioni invece di 5).
+- Costo: circa 1,5·log₂(k) somme, contro le k − 1 del metodo ingenuo.
  */
 function scalarMultiply(curve, k, G) {
   if (k <= 0n || !G) return null;
@@ -464,8 +465,8 @@ function scalarMultiply(curve, k, G) {
 }
 
 /**
- * Stessa moltiplicazione, ma registrando ogni passo (serve all'animazione).
- * Ogni voce: operandi A e B, risultato R, etichetta testuale.
+- Stessa moltiplicazione, ma registrando ogni passo (serve all'animazione).
+- Ogni voce: operandi A e B, risultato R, etichetta testuale.
  */
 function doubleAndAddTrace(curve, k, G) {
   const steps = [];
@@ -523,9 +524,9 @@ function rotateLeft64(lane, amount) {
 }
 
 /**
- * Offset di rotazione del passo ρ (rho). Si percorre la griglia 5×5 partendo
- * da (1,0) con la mappa (x,y) → (y, 2x+3y mod 5); alla t-esima tappa
- * l'offset è (t+1)(t+2)/2 mod 64.
+- Offset di rotazione del passo ρ (rho). Si percorre la griglia 5×5 partendo
+- da (1,0) con la mappa (x,y) → (y, 2x+3y mod 5); alla t-esima tappa
+- l'offset è (t+1)(t+2)/2 mod 64.
  */
 function buildRotationOffsets() {
   const offsets = new Array(25).fill(0);
@@ -538,9 +539,9 @@ function buildRotationOffsets() {
 }
 
 /**
- * Costanti di round del passo ι (iota), generate da un registro a scorrimento
- * (LFSR) di 8 bit con polinomio x⁸ + x⁶ + x⁵ + x⁴ + 1. Ogni costante ha al
- * più 7 bit a 1, nelle posizioni 2^j − 1 (j = 0…6).
+- Costanti di round del passo ι (iota), generate da un registro a scorrimento
+- (LFSR) di 8 bit con polinomio x⁸ + x⁶ + x⁵ + x⁴ + 1. Ogni costante ha al
+- più 7 bit a 1, nelle posizioni 2^j − 1 (j = 0…6).
  */
 function buildRoundConstants() {
   let lfsr = 1;
@@ -891,8 +892,8 @@ function pearson(a, b) {
 }
 
 /**
- * Calcola tutte le serie mostrate nel §5 per i multipli 1G … (N−1)G.
- * Restituisce le serie (per i grafici) e i valori usati nei testi.
+- Calcola tutte le serie mostrate nel §5 per i multipli 1G … (N−1)G.
+- Restituisce le serie (per i grafici) e i valori usati nei testi.
  */
 function computeToyStatistics(curve, G, N) {
   const p = curve.p;
@@ -966,10 +967,10 @@ function fillTemplate(template, context) {
 }
 
 /**
- * Grafico a barre generico in SVG.
- *  values    : altezze (Number)
- *  labels    : etichette sotto le barre (opzionale)
- *  reference : linea tratteggiata orizzontale (opzionale)
+- Grafico a barre generico in SVG.
+-  values    : altezze (Number)
+-  labels    : etichette sotto le barre (opzionale)
+-  reference : linea tratteggiata orizzontale (opzionale)
  */
 function renderBarChart(values, { labels, reference, width, height, title }) {
   const barWidth = width / values.length;
