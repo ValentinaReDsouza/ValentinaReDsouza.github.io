@@ -1,42 +1,52 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>HMWK 2 — From wallet seed to Ethereum address (interactive)</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>From wallet seed to Ethereum address (interactive)</title>
 <style>
-:root{--t:#0b7f86;--td:#075e66;--v:#7a5bc4;--v1:#f4effc;--v2:#e8def9;--v3:#d3c3f2;--ink:#271a45;--mut:#6b5a8c;--hot:#d6336c;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--bg:#0d0a24;--card:#1a1440;--card2:#241b5c;--tx:#ece9ff;--mu:#a9a3d9;--pu:#a56bff;--bl:#4da3ff;--ok:#5cf2c0;--bad:#ff7aa8;--wa:#ffc66b;--line:#ffffff22;--dark:#0a072088;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);line-height:1.55;background:linear-gradient(165deg,#fff 0%,#f6f1fd 45%,#e6dbf8 100%) fixed}
-code{color:var(--td)}.w{max-width:980px;margin:auto;padding:0 16px}
-header{background:linear-gradient(135deg,#075e66,#5b46a8);color:#fff;padding:34px 0 28px}
-h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.7rem)}h2{margin:0 0 10px;color:var(--td)}h3{margin:16px 0 6px;color:var(--td);font-size:1.05rem}
-section{padding:26px 0;border-bottom:1px solid var(--v3);scroll-margin-top:12px}
-.eq{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.box{background:#fff;color:var(--ink);border-radius:10px;padding:6px 12px;border:1px solid var(--v3);font:600 .95rem ui-monospace,Menlo,monospace}
-.box small{display:block;font:600 .62rem system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-.card{background:rgba(255,255,255,.88);border:1px solid var(--v3);border-radius:12px;padding:14px 16px;margin:12px 0}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+@media(min-width:1100px){body{padding-right:290px}}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;background:#0006;padding:1px 6px;border-radius:6px;color:var(--ok)}
+.w{width:100%;max-width:none;margin:0;padding:0 clamp(16px,3vw,40px)}
+header{text-align:center;padding:56px 0 16px}
+h1{font-size:clamp(1.9rem,5vw,3.1rem);margin:0 0 8px;background:linear-gradient(90deg,var(--pu),var(--bl));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .w>div:nth-of-type(1){color:var(--mu);max-width:900px;margin:12px auto}
+h2{margin:0 0 8px;color:#d6c4ff}h3{margin:18px 0 6px;color:var(--bl);font-size:1rem}
+p,li{color:#d8d4f5}
+main.w{padding-bottom:40px}
+section{background:linear-gradient(145deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:20px;padding:24px;margin:24px 0;scroll-margin-top:16px}
+.eq{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+.box{background:var(--dark);border:1px solid #ffffff14;border-radius:12px;padding:8px 14px;font:600 .95rem ui-monospace,Menlo,monospace;color:var(--tx)}
+.box small{display:block;font:600 .62rem system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.card{background:var(--dark);border:1px solid #ffffff14;border-radius:14px;padding:14px 16px;margin:12px 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-input,select,button,textarea{font:inherit;padding:7px 11px;border-radius:8px;border:1px solid var(--v3);background:#fff;color:var(--ink)}
+label{color:var(--mu);font-size:.9rem}
+input,select,button,textarea{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #6b55c9;background:#0a0720;color:var(--tx)}
+input[type=range]{accent-color:var(--pu);padding:0}
 textarea,input.hex{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;width:100%}
-button{cursor:pointer;background:var(--v2)}button:hover{background:var(--v3)}button.p{background:var(--t);border-color:var(--t);color:#fff;font-weight:600}button:disabled{opacity:.55;cursor:wait}
-table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{border-bottom:1px solid var(--v3);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--td)}
+button{cursor:pointer;background:#2e2470;border-color:#ffffff22;font-weight:600;font-size:.9rem}button:hover{background:#3b2f8c}
+button.p{background:linear-gradient(90deg,var(--pu),var(--bl));border:0;color:#fff}button:disabled{opacity:.55;cursor:wait}
+table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{border-bottom:1px solid #ffffff18;padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--bl);font-size:.75rem;text-transform:uppercase}
 td.mono{font:.76rem ui-monospace,Menlo,monospace;word-break:break-all}
-.note{color:var(--mut);font-size:.88rem}.yes{color:var(--td);font-weight:600}.no{color:var(--hot);font-weight:600}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--v2);font-size:.75rem;font-weight:600;color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
-svg{max-width:100%;height:auto;background:#fff;border-radius:10px;border:1px solid var(--v3);display:block;width:100%}
-.ax{stroke:var(--mut)}.gr{stroke:#eee7fa}.lb{font-size:10px;fill:var(--mut)}.bar{fill:var(--t);opacity:.85}.ex{fill:none;stroke:var(--hot);stroke-width:2}
-.dot{fill:var(--v)}.dot.out{fill:var(--hot)}.band{fill:var(--v1)}.ev{cursor:pointer;outline:none}.ev:focus circle,.ev:hover circle{stroke:var(--ink);stroke-width:3}
-.hl{background:#ffe3ec;border-radius:3px}
-.toc{position:fixed;top:14px;right:14px;width:250px;max-width:calc(100vw - 28px);max-height:calc(100vh - 28px);overflow:auto;background:rgba(255,255,255,.96);border:1px solid var(--t);border-radius:12px;box-shadow:0 8px 28px rgba(60,30,120,.2);z-index:10}
+.note{color:var(--mu);font-size:.88rem}.yes{color:var(--ok);font-weight:600}.no{color:var(--bad);font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:#2e2470;font-size:.75rem;font-weight:600;color:var(--tx)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+svg{max-width:100%;height:auto;background:var(--dark);border-radius:12px;border:1px solid #ffffff14;display:block;width:100%}
+.ax{stroke:var(--mu)}.gr{stroke:#ffffff14}.lb{font-size:10px;fill:var(--mu)}.bar{fill:var(--bl);opacity:.85}.ex{fill:none;stroke:var(--bad);stroke-width:2}
+.dot{fill:var(--pu)}.dot.out{fill:var(--bad)}.band{fill:#a56bff22}.ev{cursor:pointer;outline:none}.ev:focus circle,.ev:hover circle{stroke:var(--tx);stroke-width:3}
+.hl{background:#ff7aa855;border-radius:3px}
+.toc{position:static;margin:16px clamp(16px,3vw,40px);background:#120d33f2;border:1px solid var(--pu);border-radius:12px;z-index:50}
 .toc summary{cursor:pointer;padding:10px 14px;list-style:none}.toc summary::-webkit-details-marker{display:none}
-.toc h2{display:inline;font-size:1rem;margin:0}.toc summary::after{content:"▾";float:right;color:var(--mut)}.toc:not([open]) summary::after{content:"▸"}
-.toc ol{list-style:none;margin:0;padding:0 8px 10px}.toc a{display:block;padding:5px 8px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:.88rem}.toc a:hover{background:var(--v2)}
-.toc b{color:var(--t);display:inline-block;min-width:2em}
-@media(min-width:1380px){.w{margin-left:max(16px,calc(50% - 600px))}}
-@media(max-width:700px){.toc{position:static;margin:8px;width:auto}}
-#eg{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.cell{display:flex;flex-direction:column;align-items:center;width:26px;border:1px solid var(--v3);border-radius:6px;background:#fff;font:.78rem ui-monospace,Menlo,monospace}.cell i{color:var(--mut);font-style:normal;border-top:1px dashed var(--v3);width:100%;text-align:center}.cell.up{border-color:var(--hot)}.cell.up b{color:var(--hot)}
-.warn{background:#fff3f6;border:1px solid var(--hot);border-radius:10px;padding:8px 12px;font-size:.88rem}details.d summary{cursor:pointer;color:var(--td);font-weight:600;margin:6px 0}ol.ck li{margin:6px 0}
+.toc h2{display:inline;font-size:1rem;margin:0;color:var(--ok)}.toc summary::after{content:"▾";float:right;color:var(--mu)}.toc:not([open]) summary::after{content:"▸"}
+.toc ol{list-style:none;margin:0;padding:0 8px 10px}.toc a{display:block;padding:6px 10px;border-radius:8px;color:var(--mu);text-decoration:none;font-size:.88rem}.toc a:hover{color:var(--tx)}.toc a.on{background:var(--card2);color:var(--tx)}
+.toc b{color:var(--pu);display:inline-block;min-width:2.2em}
+@media(min-width:1100px){.toc{position:fixed;top:0;right:0;bottom:0;width:290px;margin:0;border-radius:0;border-width:0 0 0 1px;overflow-y:auto;backdrop-filter:blur(10px);padding:18px 16px}.toc summary{pointer-events:none;padding:0 0 10px}.toc summary::after{display:none}.toc ol{padding:0}}
+#eg{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.cell{display:flex;flex-direction:column;align-items:center;width:26px;border:1px solid #ffffff22;border-radius:6px;background:#0a0720;font:.78rem ui-monospace,Menlo,monospace}.cell i{color:var(--mu);font-style:normal;border-top:1px dashed #ffffff33;width:100%;text-align:center}.cell.up{border-color:var(--bad)}.cell.up b{color:var(--bad)}
+.warn{background:#ff7aa81a;border:1px solid var(--bad);border-radius:10px;padding:8px 12px;font-size:.88rem}details.d summary{cursor:pointer;color:var(--bl);font-weight:600;margin:6px 0}ol.ck li{margin:6px 0}
 </style>
-<details class="toc" open><summary><h2>Contents</h2></summary><ol>
+</head><body>
+<details class="toc" open id="toc"><summary><h2>Contents</h2></summary><ol>
 <li><a href="#s1"><b>§1</b>Task &amp; vocabulary</a></li><li><a href="#s2"><b>§2</b>Live pipeline &amp; wallet lab</a></li>
 <li><a href="#s3"><b>§3</b>Roles of the primitives</a></li><li><a href="#s4"><b>§4</b>Chart 1 · Timeline</a></li>
 <li><a href="#s5"><b>§5</b>Keccak vs SHA-3 vs SHA-2</a></li><li><a href="#s6"><b>§6</b>Chart 2 · Avalanche</a></li>
@@ -44,7 +54,7 @@ svg{max-width:100%;height:auto;background:#fff;border-radius:10px;border:1px sol
 <li><a href="#s9"><b>§9</b>Chart 6 · Seed entropy</a></li><li><a href="#s10"><b>§10</b>Why many primitives</a></li><li><a href="#s11"><b>§11</b>Real-wallet notes</a></li><li><a href="#s12"><b>§12</b>Checksum robustness</a></li><li><a href="#s13"><b>§13</b>Answers &amp; synthesis</a></li></ol></details>
 <header><div class="w"><h1>From wallet seed to Ethereum address</h1>
 <div>Mnemonic → BIP-39 → BIP-32/44 → secp256k1 → Keccak-256 → EIP-55 — everything below is computed live in your browser</div>
-<div class="eq"><div class="box"><small>path</small>m/44'/60'/0'/0/i</div><div class="box"><small>curve</small>y² = x³ + 7 (secp256k1)</div><div class="box"><small>hash</small>Keccak-256</div></div></div></header>
+<div class="eq"><div class="box"><small>path</small>m/44'/60'/0'/0/i</div><div class="box"><small>hash</small>Keccak-256</div></div></div></header>
 <main class="w">
 
 <section id="s1"><h2>§1 · Task and vocabulary</h2>
@@ -85,7 +95,7 @@ svg{max-width:100%;height:auto;background:#fff;border-radius:10px;border:1px sol
 <tr><td><b>EIP-55</b></td><td>Hex digit i of the address is uppercased if letter and nibble i of Keccak-256(lowercase address) is ≥ 8. Costs no extra characters, detects typos with probability ≈ 1 − 2<sup>−15</sup>.</td></tr></table></section>
 
 <section id="s4"><h2>§4 · Chart 1 — Chronological context</h2>
-<p>Click (or focus) a point. Colours: <span style="color:#0b7f86">■ public key</span>, <span style="color:#7a5bc4">■ hash</span>, <span style="color:#d6336c">■ wallet / Ethereum standards</span>.</p>
+<p>Click (or focus) a point. Colours: <span style="color:#5cf2c0">■ public key</span>, <span style="color:#a56bff">■ hash</span>, <span style="color:#ff7aa8">■ wallet / Ethereum standards</span>.</p>
 <div class="card"><svg id="tl" viewBox="0 0 700 250" role="img" aria-label="Timeline 1977-2016"></svg><p id="tld" class="note" aria-live="polite">Select an event.</p></div></section>
 
 <section id="s5"><h2>§5 · Keccak-256 vs SHA3-256 vs SHA-2</h2>
@@ -255,7 +265,7 @@ rows.push(['EIP-55','Keccak-256 of hex string','checksum in letter case',eip55(h
 $('pipe').innerHTML='<tr><th>Stage</th><th>Operation</th><th>Type</th><th>Value</th><th>Size</th></tr>'+rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td><span class="tag">${r[2]}</span></td><td class="mono">${r[3]}</td><td>${r[4]}</td></tr>`).join('');$('run').disabled=false}
 $('run').onclick=pipeline2;pipeline2();
 // timeline
-const EV=[[1977,'RSA','#0b7f86','RSA (Rivest–Shamir–Adleman): first practical public-key cryptosystem.'],[1985,'ECC','#0b7f86','Koblitz and Miller propose elliptic-curve cryptography: same security with much shorter keys.'],[2000,'secp256k1','#0b7f86','SECG standard curves; secp256k1 later chosen by Bitcoin (2009) and Ethereum.'],[2001,'SHA-2','#7a5bc4','SHA-256/512 standardised by NIST (FIPS 180-2): used by BIP-39 (PBKDF2) and BIP-32 (HMAC).'],[2008,'Keccak','#7a5bc4','Keccak submitted to the NIST SHA-3 competition (Bertoni, Daemen, Peeters, Van Assche); selected in 2012.'],[2012,'BIP-32','#d6336c','Hierarchical deterministic wallets (Pieter Wuille).'],[2013,'BIP-39','#d6336c','Mnemonic code for generating deterministic keys.'],[2014,'BIP-44','#d6336c','Multi-account HD layout m/purpose\'/coin\'/account\'/change/index.'],[2015,'SHA-3','#7a5bc4','FIPS 202 standardises Keccak with new padding (0x06): SHA3-256 ≠ Ethereum\'s Keccak-256. Ethereum mainnet launches the same year.'],[2016,'EIP-55','#d6336c','Mixed-case checksum address encoding (Vitalik Buterin, Alex Van de Sande).']];
+const EV=[[1977,'RSA','#5cf2c0','RSA (Rivest–Shamir–Adleman): first practical public-key cryptosystem.'],[1985,'ECC','#5cf2c0','Koblitz and Miller propose elliptic-curve cryptography: same security with much shorter keys.'],[2000,'secp256k1','#5cf2c0','SECG standard curves; secp256k1 later chosen by Bitcoin (2009) and Ethereum.'],[2001,'SHA-2','#a56bff','SHA-256/512 standardised by NIST (FIPS 180-2): used by BIP-39 (PBKDF2) and BIP-32 (HMAC).'],[2008,'Keccak','#a56bff','Keccak submitted to the NIST SHA-3 competition (Bertoni, Daemen, Peeters, Van Assche); selected in 2012.'],[2012,'BIP-32','#ff7aa8','Hierarchical deterministic wallets (Pieter Wuille).'],[2013,'BIP-39','#ff7aa8','Mnemonic code for generating deterministic keys.'],[2014,'BIP-44','#ff7aa8','Multi-account HD layout m/purpose\'/coin\'/account\'/change/index.'],[2015,'SHA-3','#a56bff','FIPS 202 standardises Keccak with new padding (0x06): SHA3-256 ≠ Ethereum\'s Keccak-256. Ethereum mainnet launches the same year.'],[2016,'EIP-55','#ff7aa8','Mixed-case checksum address encoding (Vitalik Buterin, Alex Van de Sande).']];
 {const x=y=>40+(y-1975)*(620/42);let s=`<line class="ax" x1="30" x2="670" y1="125" y2="125"/>`;for(let y=1980;y<=2015;y+=5)s+=`<line class="gr" x1="${x(y)}" x2="${x(y)}" y1="20" y2="230"/><text class="lb" x="${x(y)}" y="245" text-anchor="middle">${y}</text>`;
 EV.forEach((e,i)=>{const up=i%2,yy=up?85:165;s+=`<g class="ev" tabindex="0" data-i="${i}"><line class="ax" x1="${x(e[0])}" x2="${x(e[0])}" y1="125" y2="${yy}"/><circle cx="${x(e[0])}" cy="${yy}" r="8" fill="${e[2]}"/><text class="lb" x="${x(e[0])}" y="${up?yy-13:yy+20}" text-anchor="middle" style="font-weight:700">${e[1]} ${e[0]}</text></g>`});
 $('tl').innerHTML=s;const show=g=>{const e=EV[g.dataset.i];$('tld').innerHTML=`<b>${e[1]} (${e[0]})</b> — ${e[3]}`};document.querySelectorAll('.ev').forEach(g=>{g.onclick=g.onfocus=g.onmouseenter=()=>show(g)})}
@@ -299,7 +309,9 @@ $('ea').oninput=chk;chk();
 function c6(){const r=+$('gr').value;$('grv').textContent=r;const W=640,H=250,l=46,b=36,t=14,ws=[12,15,18,21,24],v=ws.map(w=>Math.max(0,(w*32/3-1)*.30103-r-7.4991)),mx=Math.max(...v,10.15)*1.12,Y=y=>H-b-(H-b-t)*y/mx;let s=`<line class="ax" x1="${l}" x2="${W-10}" y1="${H-b}" y2="${H-b}"/>`;
 for(let i=0;i<=4;i++){s+=`<line class="gr" x1="${l}" x2="${W-10}" y1="${Y(mx*i/4)}" y2="${Y(mx*i/4)}"/><text class="lb" x="${l-4}" y="${Y(mx*i/4)+3}" text-anchor="end">${(mx*i/4).toFixed(0)}</text>`}
 ws.forEach((w,i)=>{const x=l+20+i*(W-l-40)/5,bw=(W-l-40)/5-20;s+=`<rect class="bar" x="${x}" y="${Y(v[i])}" width="${bw}" height="${H-b-Y(v[i])}"/><text class="lb" x="${x+bw/2}" y="${H-b+13}" text-anchor="middle">${w} words</text><text class="lb" x="${x+bw/2}" y="${H-b+25}" text-anchor="middle">${w*32/3} bit</text><text class="lb" x="${x+bw/2}" y="${Y(v[i])-4}" text-anchor="middle">10^${v[i].toFixed(1)} y</text>`});
-s+=`<line class="ex" x1="${l}" x2="${W-10}" y1="${Y(10.15)}" y2="${Y(10.15)}"/><text class="lb" x="${W-12}" y="${Y(10.15)-4}" text-anchor="end" style="fill:#d6336c">age of the universe</text>`;$('c6').innerHTML=s}
+s+=`<line class="ex" x1="${l}" x2="${W-10}" y1="${Y(10.15)}" y2="${Y(10.15)}"/><text class="lb" x="${W-12}" y="${Y(10.15)-4}" text-anchor="end" style="fill:#ff7aa8">age of the universe</text>`;$('c6').innerHTML=s}
 $('gr').oninput=c6;c6();
+// contents: highlight current section
+{const links=[...document.querySelectorAll('.toc a')],ob=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-20% 0px -70% 0px'});links.forEach(a=>{const s=document.querySelector(a.getAttribute('href'));if(s)ob.observe(s)})}
 </script>
-</html>
+</body></html>
