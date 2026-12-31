@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW10 · GBM, Ornstein–Uhlenbeck, Poisson limit, Markov and Chebyshev</title>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="css/hw10.css">
+<style>
+:root{color-scheme:dark}html{scroll-behavior:smooth;background:#0d0a24}
+body{margin:0;background:#0d0a24!important;color:#ece9ff!important;font:16px/1.6 system-ui,sans-serif}
+body .wrap{max-width:none;margin:0;padding:0 clamp(16px,3vw,40px) 40px}
+body header.site{background:none;border:0;text-align:center}
+body h1{background:linear-gradient(90deg,#a56bff,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+body h2{color:#d6c4ff;border-color:#ffffff22}body h3,body .chart-title,body a,body th{color:#4da3ff}
+body .lead,body .caption,body .crumb{color:#a9a3d9}
+body .part-banner,body .card{background:linear-gradient(145deg,#1a1440,#241b5c);color:#ece9ff;border:1px solid #ffffff22;border-radius:20px;padding:24px;margin:24px 0}
+body .part-title,body .part-label{color:#d6c4ff}
+body .proof,body .formula-box,body .stat-row>*{background:#0a0720aa;color:#ece9ff;border:1px solid #ffffff14;border-left:4px solid #a56bff;border-radius:12px;padding:14px 18px;margin:14px 0;overflow-x:auto}
+body .stat-row *{color:#ece9ff}body .mono{color:#5cf2c0;background:none}
+body .table-wrap{overflow-x:auto}body table,body tr,body th,body td{background:transparent;border-color:#ffffff22}body td{color:#ece9ff}
+body select,body input,body button{background:#0a0720;color:#ece9ff;border:1px solid #6b55c9;border-radius:10px;padding:8px 12px}
+body button.primary{background:linear-gradient(90deg,#a56bff,#4da3ff);border:0}
+body .single-chart,body .dist-row [id]{background:#f4f2ff;color:#17243d;border-radius:12px}
+.lato{margin:16px;background:#120d33;border:1px solid #a56bff;border-radius:12px;padding:12px}
+body .lato nav.toc{display:block;background:none;border:0;margin:0 0 12px;padding:0;position:static}
+.lato b{display:block;color:#5cf2c0}body .lato a{display:block;background:none;border:0;padding:4px 8px;color:#a9a3d9;text-decoration:none;font-size:.88rem}
+@media(min-width:1100px){body{padding-right:290px!important}.lato{position:fixed;top:0;right:0;bottom:0;width:290px;margin:0;overflow-y:auto}}
+</style></head><body>
+<aside class="lato">
+<nav class="toc"><b>Ex. 1 — GBM and Ornstein–Uhlenbeck</b><a href="#sp-from">1. From the HW3 walk to Brownian motion</a><a href="#sp-models">2. The two models</a><a href="#sp-sim">3. Simulation and comparison</a></nav>
+<nav class="toc"><b>Ex. 2 — Poisson limit of the Multinomial</b><a href="#mn-thm">4. Theorem and proof</a><a href="#mn-lab">5. Exact distance and simulation</a></nav>
+<nav class="toc"><b>Ex. 3 — Inequalities</b><a href="#iq-markov-proof">6. Markov</a><a href="#iq-cheb-proof">7. Chebyshev</a><a href="#iq-lab">8. Bounds vs exact tails</a><a href="#conclusions">9. Conclusions</a></nav>
+</aside>
+<div class="wrap">
+<header class="site"><div class="crumb"><a href="../">Statistics · Homeworks</a> / HW10</div>
+<h1>Homework 10 — Stochastic processes, the Poisson limit and the Markov and Chebyshev inequalities</h1>
+<p class="lead">Statistics · MSc in Cybersecurity, Sapienza University of Rome · A.A. 2026/27</p></header>
+
+<div class="part-banner" id="part1"><span class="part-label">Exercise 1</span><h2 class="part-title">Geometric Brownian Motion and the Ornstein–Uhlenbeck process</h2></div>
+<h2 id="sp-from">1. From the HW3 random walk to Brownian motion</h2>
+<p>The “previous simulation” is the random walk of <a href="../hw3/">HW3</a>: S<sub>k</sub> = ε₁ + … + ε<sub>k</sub> with independent steps ε = ±1. Divide [0, T] into n steps of length dt = T/n and scale each step by √dt:</p>
+<div class="formula-box">W<sub>n</sub>(t) = √dt · S<sub>⌊t/dt⌋</sub>, E[W<sub>n</sub>(t)] = 0, Var W<sub>n</sub>(t) = ⌊t/dt⌋·dt → t</div>
+<p>As n → ∞ these paths converge in distribution to <b>Brownian motion</b> W (Donsker): W(0) = 0, independent stationary increments, W(t) − W(s) ~ N(0, t − s), continuous paths. At every step one shock ε is drawn and fed into all the update rules, so the processes are driven by identical randomness.</p>
+<h2 id="sp-models">2. The two models</h2>
+<div class="proof"><b>Geometric Brownian Motion</b>: dS = μS dt + σS dW, S(0) = S₀ &gt; 0.<br>
+By Itô's formula, d(ln S) = (μ − ½σ²) dt + σ dW, hence <span class="mono">S(t) = S₀ exp((μ − σ²/2)t + σW(t))</span>: log-normal and positive.<br>
+E[S(t)] = S₀e^{μt}, Var S(t) = S₀²e^{2μt}(e^{σ²t} − 1), median S₀e^{(μ − σ²/2)t}.<br>
+Simulation: S<sub>k+1</sub> = S<sub>k</sub> exp((μ − σ²/2)dt + σ√dt·ε), exact for normal ε.</div>
+<div class="proof"><b>Ornstein–Uhlenbeck</b>: dY = θ(m − Y) dt + σ dW, θ &gt; 0.<br>
+With the integrating factor e^{θt}: <span class="mono">Y(t) = m + (Y₀ − m)e^{−θt} + σ∫₀ᵗ e^{−θ(t−s)} dW(s)</span>.<br>
+By the Itô isometry, Y(t) ~ N(m + (Y₀ − m)e^{−θt}, σ²(1 − e^{−2θt})/(2θ)) → N(m, σ²/(2θ)). Half-life ln 2/θ.<br>
+Simulation: Y<sub>k+1</sub> = Y<sub>k</sub>e^{−θdt} + m(1 − e^{−θdt}) + σ√((1 − e^{−2θdt})/(2θ))·ε.</div>
+
+<h2 id="sp-sim">3. Simulation and comparison</h2>
+<div class="card">
+<div class="controls"><label>Shocks ε<select id="sp-noise"><option value="rademacher">±1, as in HW3</option><option value="gauss">standard normal</option></select></label>
+<label>Steps n<select id="sp-n"><option>200</option><option selected>1000</option><option>4000</option></select></label>
+<label>Paths m<select id="sp-m"><option>500</option><option selected>2000</option><option>10000</option></select></label>
+<label>Horizon T<select id="sp-T"><option>1</option><option>5</option><option selected>10</option></select></label>
+<label>Seed<input id="sp-seed" type="number" value="1"></label><button id="sp-run" class="primary">Simulate</button></div>
+<div class="controls"><label>GBM μ = <span id="gbm-mu-v">0.05</span><input id="gbm-mu" type="range" min="-0.2" max="0.3" step="0.01" value="0.05"></label>
+<label>GBM σ = <span id="gbm-sigma-v">0.3</span><input id="gbm-sigma" type="range" min="0.05" max="0.8" step="0.05" value="0.3"></label>
+<label>OU θ = <span id="ou-theta-v">1</span><input id="ou-theta" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+<label>OU m = <span id="ou-m-v">0</span><input id="ou-m" type="range" min="-2" max="2" step="0.5" value="0"></label>
+<label>σ (BM and OU) = <span id="ou-sigma-v">0.5</span><input id="ou-sigma" type="range" min="0.1" max="2" step="0.1" value="0.5"></label>
+<label>start x₀ = Y₀ = <span id="ou-y0-v">2</span><input id="ou-y0" type="range" min="-3" max="3" step="0.5" value="2"></label></div>
+<div class="progress"><div id="sp-progress"></div></div><p id="sp-info" class="caption"></p>
+<h3>Brownian motion x₀ + σW(t)</h3><div id="sp-tr-abm" class="single-chart"></div>
+<h3>Geometric Brownian motion S(t)</h3><div id="sp-tr-gbm" class="single-chart"></div>
+<h3>Ornstein–Uhlenbeck Y(t)</h3><div id="sp-tr-ou" class="single-chart"></div>
+<h3>Variance over time</h3><div class="dist-row"><div id="sp-var-abm"></div><div id="sp-var-gbm"></div><div id="sp-var-ou"></div></div>
+<h3>Distribution at time T</h3><div class="dist-row"><div id="sp-fin-abm"></div><div id="sp-fin-gbm"></div><div id="sp-fin-ou"></div></div>
+<div class="table-wrap"><table id="sp-table"></table></div><div class="stat-row" id="sp-stats"></div></div>
+<ul><li><b>Brownian motion</b> has no preferred level: the fan of paths widens like √t.</li>
+<li><b>Ornstein–Uhlenbeck</b> is pulled back towards m, then fluctuates in a band of width ±1.96σ/√(2θ): its variance saturates.</li>
+<li><b>GBM</b> is positive and asymmetric: rare large paths pull the mean S₀e^{μt} above the median. If μ &lt; σ²/2 the mean grows while the median decays.</li></ul>
+
+<div class="part-banner" id="part2"><span class="part-label">Exercise 2</span><h2 class="part-title">The Poisson distribution as the limit of the Multinomial</h2></div>
+<h2 id="mn-thm">4. Theorem and proof</h2>
+<p>n independent trials; each falls into one of k rare categories with probability p<sub>i</sub> = λ<sub>i</sub>/n, or into the residual category.</p>
+<div class="proof"><b>Theorem.</b> P(N₁ = a₁, …, N<sub>k</sub> = a<sub>k</sub>) → ∏ e^{−λᵢ} λᵢ^{aᵢ}/aᵢ! as n → ∞.<br>
+<b>Proof.</b> Let A = Σaᵢ and Λ = Σλᵢ. Then<br><span class="mono">P = [n(n−1)⋯(n−A+1)/n^A] · ∏ λᵢ^{aᵢ}/aᵢ! · (1 − Λ/n)^n · (1 − Λ/n)^{−A}</span>.<br>
+As n → ∞ with A fixed, the first factor → 1, (1 − Λ/n)^n → e^{−Λ}, and (1 − Λ/n)^{−A} → 1. The limit is a product of Poisson pmfs, so the counts are asymptotically independent. By Scheffé's lemma convergence also holds in total variation. ∎</div>
+<h2 id="mn-lab">5. Exact distance and simulation</h2>
+<div class="card"><div class="controls">
+<label>λ₁<select id="mn-l1"><option>0.5</option><option>1</option><option selected>2</option><option>5</option></select></label>
+<label>λ₂<select id="mn-l2"><option>0.5</option><option selected>1</option><option>2</option></select></label>
+<label>λ₃<select id="mn-l3"><option selected>0.5</option><option>1</option><option>3</option></select></label>
+<label>Trials n<select id="mn-n"><option>10</option><option>30</option><option selected>100</option><option>1000</option><option>10000</option></select></label>
+<label>Samples m<select id="mn-m"><option>2000</option><option selected>10000</option></select></label>
+<label>Seed<input id="mn-seed" type="number" value="3"></label><button id="mn-run" class="primary">Run</button></div>
+<div class="chart-title">Total variation distance from the Poisson limit</div><div id="mn-tv" class="single-chart"></div><div class="table-wrap"><table id="mn-tv-table"></table></div>
+<h3>Simulation</h3><div class="progress"><div id="mn-progress"></div></div><div id="mn-marg" class="single-chart"></div><div class="stat-row" id="mn-stats"></div></div>
+<p><b>Reading.</b> The exact distance decreases as 1/n. At n = 10 the binomial marginal is visibly narrower than the Poisson; by n = 1000 they are indistinguishable.</p>
+
+<div class="part-banner" id="part3"><span class="part-label">Exercise 3</span><h2 class="part-title">Markov's and Chebyshev's inequalities</h2></div>
+<h2 id="iq-markov-proof">6. Markov's inequality</h2>
+<div class="proof"><b>Theorem.</b> If X ≥ 0 and a &gt; 0, then P(X ≥ a) ≤ E[X]/a.<br>
+<b>Discrete:</b> E[X] = Σ x<sub>j</sub>p<sub>j</sub> ≥ Σ<sub>x<sub>j</sub> ≥ a</sub> x<sub>j</sub>p<sub>j</sub> ≥ a·P(X ≥ a). ∎<br>
+<b>Continuous:</b> E[X] = ∫₀<sup>∞</sup> x f(x) dx ≥ ∫<sub>a</sub><sup>∞</sup> x f(x) dx ≥ a·P(X ≥ a). ∎</div>
+<h2 id="iq-cheb-proof">7. Chebyshev's inequality</h2>
+<div class="proof"><b>Theorem.</b> If E[X] = μ and Var X = σ² &lt; ∞, then P(|X − μ| ≥ kσ) ≤ 1/k² for every k &gt; 0.<br>
+<b>Proof.</b> Y = (X − μ)² ≥ 0 has E[Y] = σ². By Markov, P(|X − μ| ≥ ε) = P(Y ≥ ε²) ≤ σ²/ε². Take ε = kσ. ∎</div>
+<h2 id="iq-lab">8. Bounds against exact tails</h2>
+<div class="card"><div class="controls"><label>Distribution<select id="iq-dist"><option value="exp" selected>Exponential(1) — waiting time between events</option><option value="pois">Poisson(4) — failed logins per minute</option><option value="pareto">Pareto(α = 3) — heavy tail, transfer sizes</option><option value="unif">Uniform(0, 1)</option><option value="normal">Normal(0, 1)</option><option value="twoPt">Two-point {0, 4}: Markov tight at a = 4</option><option value="threePt">Three-point {−3, 0, 3}: Chebyshev tight at k = 3</option></select></label>
+<label>Target false-alarm rate (%)<select id="iq-alpha"><option>5</option><option selected>1</option><option>0.1</option></select></label><label>Seed<input id="iq-seed" type="number" value="1"></label></div>
+<div class="dist-row two"><div><div class="chart-title">Markov</div><div id="iq-markov"></div></div><div><div class="chart-title">Chebyshev</div><div id="iq-cheb"></div></div></div>
+<div class="table-wrap"><table id="iq-table"></table></div><h3>Distribution-free alert thresholds</h3><div class="stat-row" id="iq-thr"></div></div>
+<p><b>Reading.</b> The bounds are always respected and are attained by the two- and three-point laws; for ordinary distributions they are very conservative.</p>
+
+<h2 id="conclusions">9. Conclusions</h2>
+<ol><li>Rescaling the HW3 walk gives Brownian motion; the same shocks give GBM (log-normal, positive) and the OU process (stationary, bounded variance).</li>
+<li>With p<sub>i</sub> = λ<sub>i</sub>/n, multinomial rare counts converge to independent Poisson(λ<sub>i</sub>) variables.</li>
+<li>Markov and Chebyshev hold for discrete and continuous laws and give distribution-free, conservative thresholds.</li></ol>
+<footer>Source: <a href="js/processes.js">processes.js</a> · <a href="js/multinomial.js">multinomial.js</a> · <a href="js/inequalities.js">inequalities.js</a> · <a href="js/app.js">app.js</a>. Everything runs in your browser.<br>
+Developed with the support of an AI assistant (Claude) used as a tutor; design choices, results and interpretations were reviewed and discussed by the author.</footer>
+<p style="text-align:center;opacity:.5">Valentina R. D'Souza - 2346409 — Statistics</p>
+</div>
+<script type="module" src="js/app.js"></script>
+</body></html>
