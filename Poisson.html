@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poisson Processes &amp; Quadratic Regression</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d0a24;--card:#1a1440;--card2:#241b5c;--tx:#ece9ff;--mu:#a9a3d9;--pu:#a56bff;--bl:#4da3ff;--ok:#5cf2c0;--bad:#ff7aa8;--dark:#0a072088;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{padding:0 clamp(16px,3vw,40px)}header{text-align:center;padding:56px 16px 16px}
+h1{font-size:clamp(1.9rem,5vw,3.1rem);margin:0 0 8px;background:linear-gradient(90deg,var(--pu),var(--bl));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{color:var(--mu);max-width:900px;margin:12px auto}
+h2{margin:0 0 8px;color:#d6c4ff}h3{margin:18px 0 6px;color:var(--bl);font-size:1rem}p{color:#d8d4f5}
+section{background:linear-gradient(145deg,var(--card),var(--card2));border:1px solid #ffffff22;border-radius:20px;padding:24px;margin:24px 0;scroll-margin-top:16px}
+.box{background:var(--dark);border:1px solid #ffffff14;border-left:4px solid var(--pu);padding:10px 18px;border-radius:12px;margin:14px 0;overflow-x:auto}
+.card{background:var(--dark);border:1px solid #ffffff14;border-radius:14px;padding:14px 16px;margin:12px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.card strong.v{display:block;font-size:1.5rem;color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}label{color:var(--mu);font-size:.9rem}
+input,textarea,button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #6b55c9;background:#0a0720;color:var(--tx)}
+label input{display:block;width:170px}textarea{width:100%;height:150px;font:.85rem ui-monospace,Menlo,monospace;margin-bottom:10px}
+button{cursor:pointer;background:linear-gradient(90deg,var(--pu),var(--bl));border:0;color:#fff;font-weight:600;font-size:.9rem}
+canvas{display:block;width:100%;height:auto;background:var(--dark);border:1px solid #ffffff14;border-radius:12px;margin:8px 0}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem;margin:12px 0}th,td{border-bottom:1px solid #ffffff18;padding:8px 10px;text-align:center}th{color:var(--bl)}
+.err{color:var(--bad)}
+.toc{margin:16px;background:#120d33f2;border:1px solid var(--pu);border-radius:12px}
+.toc summary{cursor:pointer;padding:10px 14px;color:var(--ok);font-weight:700}
+.toc ol{list-style:none;margin:0;padding:0 8px 10px}.toc a{display:block;padding:6px 10px;border-radius:8px;color:var(--mu);text-decoration:none;font-size:.88rem}.toc a:hover,.toc a.on{background:var(--card2);color:var(--tx)}
+.toc b{color:var(--pu);display:inline-block;min-width:2.2em}
+@media(min-width:1100px){body{padding-right:290px}.toc{position:fixed;top:0;right:0;bottom:0;width:290px;margin:0;border-radius:0;border-width:0 0 0 1px;overflow-y:auto;padding:18px 8px}}
+</style></head><body>
+<details class="toc" open><summary>Contents</summary><ol>
+<li><a href="#s1"><b>1</b>Poisson simulator</a></li><li><a href="#s2"><b>2</b>Arrival-time proofs</a></li><li><a href="#s3"><b>3</b>Quadratic regression lab</a></li><li><a href="#s4"><b>4</b>Derivation and R²</a></li><li><a href="#s5"><b>5</b>Conclusions</a></li></ol></details>
+<header><h1>Poisson Processes &amp; Quadratic Regression</h1>
+<p>Simulate random event arrivals, compare empirical and theoretical distributions, fit a parabola by least squares, and investigate when R² is, or is not, the square of Pearson correlation.</p></header>
+<main class="w">
+<section id="s1"><h2>1. Poisson process simulator</h2>
+<p>For a homogeneous Poisson process with rate $\lambda>0$, simulate independent exponential waiting times. The $k$-th arrival time follows a Gamma/Erlang distribution.</p>
+<div class="card row"><label>Rate λ (events per unit)<input id="rate" type="number" step="0.1" value="2"></label><label>Time horizon T<input id="T" type="number" value="12"></label><label>Arrival index k<input id="k" type="number" value="3"></label><label>Monte Carlo replications<input id="reps" type="number" step="100" value="3000"></label><button id="sim">Run simulation</button></div>
+<p class="err" id="pErr"></p><div class="grid" id="pStats"></div>
+<h3>One realization of N(t)</h3><p>Blue: simulated counting process. Green: theoretical mean λt.</p><canvas id="path" width="900" height="380"></canvas>
+<div class="two"><div><h3>Interarrival time distribution</h3><canvas id="wait" width="600" height="360"></canvas><p>Bars: empirical density. Line: exponential PDF. $W\sim\text{Exp}(\lambda)$, mean $1/\lambda$, variance $1/\lambda^2$. The histogram uses complete waiting times, not a censored final gap.</p></div>
+<div><h3>k-th arrival-time distribution</h3><canvas id="arr" width="600" height="360"></canvas><p>Bars: empirical density. Line: Gamma/Erlang PDF. $S_k\sim\text{Gamma}(k,\lambda)$, mean $k/\lambda$, variance $k/\lambda^2$. Each replication simulates a fresh process until arrival $k$.</p></div></div>
+<h3>Empirical vs. theoretical summary</h3><div class="tw" id="pTable"></div><p>Monte Carlo results vary between runs. More replications usually improve agreement, although exact equality is not expected.</p></section>
+
+<section id="s2"><h2>2. Theory and proofs: Poisson arrivals</h2>
+<h3>Poisson counting process</h3><p>A homogeneous Poisson process has $N(0)=0$, independent stationary increments, and</p><div class="box">$$P(N(t)=m)=\frac{e^{-\lambda t}(\lambda t)^m}{m!},\qquad E[N(t)]=\text{Var}(N(t))=\lambda t$$</div>
+<h3>Waiting time to the first event</h3><p>There is no arrival before $t$ precisely when $N(t)=0$:</p><div class="box">$$P(W_1>t)=P(N(t)=0)=e^{-\lambda t}$$</div><p>Therefore $F_W(t)=1-e^{-\lambda t}$ and $f_W(t)=\lambda e^{-\lambda t}$ for $t\ge0$.</p>
+<h3>Why all interarrival times are independent and exponential</h3><p>Given the history up to an arrival, independent increments make subsequent counts over intervals of length $t$ independent of the past. Stationarity gives the same no-event probability $e^{-\lambda t}$. Thus $W_1,W_2,\dots$ are i.i.d. Exp(λ). This is also the memoryless property.</p>
+<h3>Distribution of the k-th arrival time</h3><p>Let $S_k=W_1+\dots+W_k$. The equivalence $\{S_k\le t\}=\{N(t)\ge k\}$ gives</p><div class="box">$$F_{S_k}(t)=1-e^{-\lambda t}\sum_{j=0}^{k-1}\frac{(\lambda t)^j}{j!}$$</div><p>Differentiating yields the Erlang density. Alternatively, the MGF of the sum is $[\lambda/(\lambda-s)]^k$, the Gamma(k, rate λ) MGF.</p><div class="box">$$f_{S_k}(t)=\frac{\lambda^k t^{k-1}e^{-\lambda t}}{(k-1)!},\quad t\ge0$$</div><p>Assumptions: constant λ and independent, stationary increments. A nonhomogeneous Poisson process generally has different waiting-time behavior.</p></section>
+
+<section id="s3"><h2>3. Quadratic regression laboratory</h2><p>Enter paired data as X,Y. The app fits a straight line and a parabola, both with intercept, so you can compare coefficients and R².</p>
+<div class="card"><textarea id="data" spellcheck="false" aria-label="Paired X Y data"></textarea><div class="row"><button id="fit">Fit both models</button><button data-ex="q">Quadratic example</button><button data-ex="l">Linear example</button><button data-ex="z">Curved zero-correlation example</button></div></div>
+<p class="err" id="rErr"></p><div class="grid" id="rStats"></div>
+<h3>Scatter plot and fitted curves</h3><p>Blue: data. Green: linear fit. Violet: quadratic fit.</p><canvas id="reg" width="900" height="420"></canvas><div class="two" id="models"></div>
+<h3>Observed values and fitted residuals</h3><div class="tw" id="resid"></div><div class="box" id="concl"></div></section>
+
+<section id="s4"><h2>4. Quadratic least squares and R²</h2><h3>Solving for a, b and c</h3><p>In the model $\hat y_i=a+bx_i+cx_i^2$, minimize</p><div class="box">$$SSE(a,b,c)=\sum[y_i-a-bx_i-cx_i^2]^2$$</div><p>Setting all three partial derivatives to zero yields the normal equations:</p><div class="box">$$\begin{bmatrix}n&\sum x&\sum x^2\\\sum x&\sum x^2&\sum x^3\\\sum x^2&\sum x^3&\sum x^4\end{bmatrix}\begin{bmatrix}a\\b\\c\end{bmatrix}=\begin{bmatrix}\sum y\\\sum xy\\\sum x^2y\end{bmatrix}$$</div><p>With design matrix $A$ (columns $1,x,x^2$) this is $A^TA\beta=A^Ty$. The page solves the equivalent centered, rescaled problem numerically for stability.</p>
+<h3>Coefficient of determination</h3><div class="box">$$R^2=1-\frac{SSE}{SST},\qquad SST=\sum(y_i-\bar y)^2$$</div><p>With an intercept, residuals have zero sum and are orthogonal to the fitted values, so $SST=SSR+SSE$ and $0\le R^2\le1$ in sample (when $SST>0$). Quadratic regression contains the linear case $c=0$, so its training SSE cannot exceed that of the line and its training R² cannot decrease.</p>
+<div class="two"><div class="card"><h3>When does R² equal r²?</h3><p>For simple linear OLS with an intercept, $b=S_{xy}/S_{xx}$, explained variation is $S_{xy}^2/S_{xx}$, hence</p><p>$$R^2_{lin}=\frac{S_{xy}^2}{S_{xx}S_{yy}}=r^2$$</p><p>This requires nonconstant X and Y and the usual in-sample R².</p></div><div class="card"><h3>Quadratic regression is different</h3><p>R² generally differs from $r(X,Y)^2$. Equality occurs precisely when the quadratic predictor does not reduce SSE beyond the linear fit, i.e. the fitted quadratic term adds zero explanatory power (full-rank design).</p><p>R² of any OLS model with intercept equals $\text{Corr}(y,\hat y)^2$ in sample, which is not generally $\text{Corr}(X,Y)^2$.</p></div></div>
+<h3>Important edge cases</h3><p>With fewer than three distinct x-values a unique quadratic model cannot be identified, so the tool reports an error instead of inventing coefficients. If y is constant, r and R² are undefined because total variability is zero. A large in-sample R² does not prove causality or guarantee accuracy on new observations.</p></section>
+
+<section id="s5"><h2>5. Assignment conclusions</h2><div class="two"><div class="card"><h3>Exercise 1</h3><p>In a homogeneous Poisson process, interarrival times are independent Exp(λ), while $S_k$ is Gamma(k, λ). Simulated histograms converge toward these densities as replications increase. Individual paths remain random.</p></div><div class="card"><h3>Exercise 2</h3><p>The $x^2$ predictor can represent curvature that a line cannot. Its in-sample R² is at least the linear model’s. $R^2=r^2$ is guaranteed for simple linear OLS with intercept, but not generally for quadratic regression.</p></div></div></section>
+</main>
+<footer style="text-align:center;opacity:.5;padding:0 16px 32px;font-size:.9rem">Valentina R. D'Souza - 2346409 — Statistics</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),F=(v,d=4)=>v.toFixed(d),sum=a=>a.reduce((s,v)=>s+v,0),mean=a=>sum(a)/a.length,vari=a=>{const m=mean(a);return mean(a.map(v=>(v-m)**2))};
+const table=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const stats=a=>a.map(([l,v])=>`<div class="card">${l}<strong class="v">${v}</strong></div>`).join('');
+function chart(id,x0,x1,y0,y1){
+ const c=$(id),g=c.getContext('2d'),W=c.width,H=c.height,X=x=>55+(x-x0)/(x1-x0)*(W-72),Y=y=>H-35-(y-y0)/(y1-y0)*(H-50);
+ g.clearRect(0,0,W,H);g.font='13px system-ui';g.fillStyle='#a9a3d9';g.strokeStyle='#ffffff18';g.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=y0+(y1-y0)*i/4;g.beginPath();g.moveTo(55,Y(y));g.lineTo(W-17,Y(y));g.stroke();g.textAlign='right';g.fillText(+y.toFixed(2),48,Y(y)+4)}
+ for(let i=0;i<=5;i++){const x=x0+(x1-x0)*i/5;g.textAlign='center';g.fillText(+x.toFixed(2),X(x),H-12)}
+ return{g,X,Y};
+}
+function line(p,pts,color){p.g.strokeStyle=color;p.g.lineWidth=2.5;p.g.beginPath();pts.forEach(([x,y],i)=>i?p.g.lineTo(p.X(x),p.Y(y)):p.g.moveTo(p.X(x),p.Y(y)));p.g.stroke()}
+function density(id,vals,lim,pdf,color){
+ const n=24,h=lim/n,c=Array(n).fill(0);vals.forEach(v=>{if(v<lim)c[Math.floor(v/h)]++});
+ const d=c.map(v=>v/(vals.length*h)),pts=Array.from({length:201},(_,i)=>[i*lim/200,pdf(i*lim/200)]);
+ const p=chart(id,0,lim,0,1.15*Math.max(...d,...pts.map(q=>q[1])));
+ p.g.fillStyle=color+'77';d.forEach((v,i)=>p.g.fillRect(p.X(i*h)+1,p.Y(v),p.X((i+1)*h)-p.X(i*h)-2,p.Y(0)-p.Y(v)));line(p,pts,color);
+}
+function simulate(){
+ const l=+$('rate').value,T=+$('T').value,k=+$('k').value,n=+$('reps').value;
+ const bad=!(l>0&&l<=100&&T>0&&T<=500&&l*T<=8000&&Number.isInteger(k)&&k>=1&&k<=15&&Number.isInteger(n)&&n>=100&&n<=20000);
+ $('pErr').textContent=bad?'Use 0 < λ ≤ 100, 0 < T ≤ 500, λT ≤ 8000, k from 1 to 15, replications from 100 to 20,000.':'';if(bad)return;
+ const exp=()=>-Math.log(1-Math.random())/l,path=[[0,0]],W=[],S=[];let t=exp(),N=0;
+ while(t<=T){path.push([t,N],[t,++N]);t+=exp()}path.push([T,N]);
+ for(let j=0;j<n;j++){let s=0;for(let i=0;i<k;i++){const w=exp();W.push(w);s+=w}S.push(s)}
+ $('pStats').innerHTML=stats([['Arrivals N(T)',N],['Theoretical E[N(T)]',F(l*T,2)],['Empirical E[W]',F(mean(W))],['Theoretical E[W]',F(1/l)]]);
+ const p=chart('path',0,T,0,Math.max(2,N+1,l*T*1.12));line(p,path,'#4da3ff');line(p,[[0,0],[T,l*T]],'#5cf2c0');
+ density('wait',W,4.7/l,x=>l*Math.exp(-l*x),'#4da3ff');
+ let fact=1;for(let i=2;i<k;i++)fact*=i;
+ density('arr',S,(k+4*Math.sqrt(k))/l,x=>l**k*x**(k-1)*Math.exp(-l*x)/fact,'#a56bff');
+ $('pTable').innerHTML=table(['Quantity','Empirical','Theoretical'],[['Interarrival mean E[W]',F(mean(W),5),F(1/l,5)],['Interarrival variance Var(W)',F(vari(W),5),F(1/l**2,5)],[`Arrival mean E[S<sub>${k}</sub>]`,F(mean(S),5),F(k/l,5)],[`Arrival variance Var(S<sub>${k}</sub>)`,F(vari(S),5),F(k/l**2,5)],['Count N(T), one sample path',N,F(l*T,3)+' (expected)']]);
+}
+// Least squares by Gram-Schmidt on standardized x, for numerical stability
+function ols(xs,ys,deg){
+ const m=mean(xs),s=Math.max(...xs.map(x=>Math.abs(x-m))),z=xs.map(x=>(x-m)/s),Q=[],R=[];
+ for(let j=0;j<=deg;j++){let v=z.map(t=>t**j);R.push(Array(deg+1).fill(0));
+  for(let pass=0;pass<2;pass++)Q.forEach((q,i)=>{const d=sum(q.map((a,n)=>a*v[n]));R[i][j]+=d;v=v.map((a,n)=>a-d*q[n])});
+  R[j][j]=Math.hypot(...v);Q.push(v.map(a=>a/R[j][j]))}
+ const b=Q.map(q=>sum(q.map((a,n)=>a*ys[n])));
+ for(let i=deg;i>=0;i--){for(let j=i+1;j<=deg;j++)b[i]-=R[i][j]*b[j];b[i]/=R[i][i]}
+ const f=x=>sum(b.map((c,j)=>c*((x-m)/s)**j)),fit=xs.map(f),sse=sum(ys.map((y,i)=>(y-fit[i])**2));
+ const coef=deg==1?[b[0]-b[1]*m/s,b[1]/s]:[b[0]-b[1]*m/s+b[2]*m*m/s/s,b[1]/s-2*b[2]*m/s/s,b[2]/s/s];
+ return{f,fit,sse,coef};
+}
+function fit(){
+ const lines=$('data').value.trim().split(/\n/).map(s=>s.trim()).filter(Boolean);
+ if(/^x[;,\t ]+y$/i.test(lines[0]))lines.shift();
+ const d=lines.map(s=>s.split(/[;,\t ]+/).filter(Boolean).map(Number)),xs=d.map(r=>r[0]),ys=d.map(r=>r[1]);
+ let msg='';
+ if(!d.every(r=>r.length==2&&r.every(Number.isFinite)))msg='Each line needs exactly two numbers, such as 1, 2.';
+ else if(d.length>1000||new Set(xs).size<3)msg='Enter up to 1000 pairs with at least three distinct X values.';
+ else if(new Set(ys).size<2)msg='Y is constant, so r and R² are undefined.';
+ $('rErr').textContent=msg;if(msg)return;
+ const mx=mean(xs),my=mean(ys),sxx=sum(xs.map(x=>(x-mx)**2)),syy=sum(ys.map(y=>(y-my)**2)),r=sum(d.map(([x,y])=>(x-mx)*(y-my)))/Math.sqrt(sxx*syy);
+ const L=ols(xs,ys,1),Q=ols(xs,ys,2),RL=Math.max(0,1-L.sse/syy),RQ=Math.max(0,1-Q.sse/syy);
+ $('rStats').innerHTML=stats([['Data pairs',d.length],['Pearson r',F(r,5)],['Pearson r²',F(r*r,5)],['Quadratic R²',F(RQ,5)]]);
+ const eq=c=>'ŷ = '+F(c[0])+c.slice(1).map((v,i)=>(v<0?' − ':' + ')+F(Math.abs(v))+['x','x²'][i]).join('');
+ $('models').innerHTML=[['Linear model',L,RL],['Quadratic model',Q,RQ]].map(([n,m,R])=>`<div class="card"><h3>${n}</h3><p>${eq(m.coef)}</p><p>SSE = ${F(m.sse,5)}, R² = ${F(R,5)}</p></div>`).join('');
+ const a=Math.min(...xs),b=Math.max(...xs),pad=(b-a)*.08,pts=m=>Array.from({length:201},(_,i)=>{const x=a-pad+(b-a+2*pad)*i/200;return[x,m.f(x)]}),lp=pts(L),qp=pts(Q),all=[...ys,...lp.map(v=>v[1]),...qp.map(v=>v[1])],lo=Math.min(...all),hi=Math.max(...all),py=(hi-lo)*.1;
+ const p=chart('reg',a-pad,b+pad,lo-py,hi+py);line(p,lp,'#5cf2c0');line(p,qp,'#a56bff');p.g.fillStyle='#4da3ff';d.forEach(([x,y])=>{p.g.beginPath();p.g.arc(p.X(x),p.Y(y),5,0,7);p.g.fill()});
+ $('resid').innerHTML=table(['#','X','Y','Linear ŷ','Linear residual','Quadratic ŷ','Quadratic residual'],d.slice(0,30).map(([x,y],i)=>[i+1,...[x,y,L.fit[i],y-L.fit[i],Q.fit[i],y-Q.fit[i]].map(v=>F(v,3))]))+(d.length>30?'<p>Showing the first 30 observations.</p>':'');
+ $('concl').innerHTML=`<h3>Automatic interpretation</h3><p>Pearson correlation is r = ${F(r,5)}, so r² = ${F(r*r,5)}. The linear model has R² = ${F(RL,5)}, agreeing with r² to numerical precision, as expected for linear OLS with an intercept.</p><p>Quadratic regression gives R² = ${F(RQ,5)}, an in-sample improvement of ${F(Math.max(0,RQ-RL),5)}. ${Math.abs(RQ-RL)<1e-8?'The quadratic term adds essentially nothing, so quadratic R² approximately equals r².':'The x² term explains further sample variation, so quadratic R² differs from Pearson r².'}</p><p>A better in-sample fit does not by itself justify a causal claim or guarantee better out-of-sample predictions.</p>`;
+}
+function example(t){
+ const n={q:17,l:13,z:15}[t],noise={q:[.6,-.5,.2,-.25,.35],l:[.5,-.4,.2,.1,-.2]}[t];
+ $('data').value='X,Y\n'+Array.from({length:n},(_,i)=>{const x=i-(n-1)/2,y=t=='z'?x*x:t=='l'?2+1.6*x+noise[i%5]:3+.6*x+.32*x*x+noise[i%5];return x+','+ +y.toFixed(3)}).join('\n');fit();
+}
+$('sim').onclick=simulate;$('fit').onclick=fit;document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>example(b.dataset.ex));
+const links=[...document.querySelectorAll('.toc a')],ob=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.hash=='#'+e.target.id))}),{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('section').forEach(s=>ob.observe(s));
+example('q');simulate();
+</script></body></html>
